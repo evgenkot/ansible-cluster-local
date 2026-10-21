@@ -17,10 +17,10 @@
       - grep
       - gawk
       - nfs-utils
-#       - apparmor-parser
+      - apparmor-parser
       - iptables
       - iptables-services
       - iptables-nft
       - container-selinux
-      - https://github.com/rancher/rke2-selinux/releases/download/v0.21.stable.1/rke2-selinux-0.21-1.el9.noarch.rpm
+      - https://github.com/rancher/rke2-selinux/releases/download/v0.23.stable.1/rke2-selinux-0.23-1.el10.noarch.rpm
     state: present

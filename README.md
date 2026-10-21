@@ -38,19 +38,19 @@ Ansible activate
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-ansible-galaxy install -r ansible-requirements.yaml
+ansible-galaxy install -r ansible-requirements.yml
 ```
 
 Instalation
 ```
-ansible-playbook 01-create-user.yaml -e "ansible_user=root" --ask-pass
-ansible-playbook 02-host-init.yaml
-ansible-playbook 03-rke2-install.yaml
+ansible-playbook 01-create-user.yml -e "ansible_user=root" --ask-pass
+ansible-playbook 02-host-init.yml
+ansible-playbook 03-rke2-install.yml
 ```
 
 Check
 ```
-kubectl --kubeconfig keys/rke2.yaml get po -A
+kubectl --kubeconfig keys/rke2.yml get po -A
 ```
 
 (Optional) Keygen

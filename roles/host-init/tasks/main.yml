@@ -4,10 +4,10 @@
     var: rke2_token
 
 - name: Host configuration
-  ansible.builtin.include_tasks: 01-host-config.yaml
+  ansible.builtin.include_tasks: 01-host-config.yml
 
 - name: Install required packages
-  ansible.builtin.include_tasks: 02-packages.yaml
+  ansible.builtin.include_tasks: 02-packages.yml
 
 - name: Configure Network for CNI
   vars:
@@ -16,9 +16,9 @@
     nm_conf_content: |
       [keyfile]
       unmanaged-devices=interface-name:flannel*;interface-name:cali*;interface-name:tunl*;interface-name:vxlan.calico;interface-name:vxlan-v6.calico;interface-name:wireguard.cali;interface-name:wg-v6.cali
-  ansible.builtin.include_tasks: 03-network.yaml
+  ansible.builtin.include_tasks: 03-network.yml
 
 - name: Configure Iscsi for CSI
   vars:
     initiator_name: 'none'
-  ansible.builtin.include_tasks: 04-iscsi.yaml
+  ansible.builtin.include_tasks: 04-iscsi.yml

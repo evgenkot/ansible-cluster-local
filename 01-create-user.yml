@@ -1,5 +1,5 @@
 ---
-# ansible-playbook create-user.yaml -e "ansible_user=root" --ask-pass
+# ansible-playbook create-user.yml -e "ansible_user=root" --ask-pass
 - name: Generate SSH keypair on controller
   hosts: localhost
   connection: local
