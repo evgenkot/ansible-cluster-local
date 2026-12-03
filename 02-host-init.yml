@@ -1,7 +1,7 @@
 ---
 - name: Config host
   hosts: all
-  gather_facts: no
+  gather_facts: true
   become: true
   roles:
-     - role: host-init
+    - role: host-init

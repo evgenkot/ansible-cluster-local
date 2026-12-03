@@ -1,8 +1,4 @@
 ---
-- name: Print return information from the previous task
-  ansible.builtin.debug:
-    var: rke2_token
-
 - name: Host configuration
   ansible.builtin.include_tasks: 01-host-config.yml
 

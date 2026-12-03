@@ -33,6 +33,11 @@ workers:
     machine-02:
     machine-03:
 
+gateways:
+  hosts:
+    machine-02:
+    machine-03:
+
 k8s_cluster:
     children:
       masters:

@@ -17,10 +17,11 @@
       - grep
       - gawk
       - nfs-utils
-      - apparmor-parser
       - iptables
       - iptables-services
+      - iptables-utils
       - iptables-nft
       - container-selinux
-      - https://github.com/rancher/rke2-selinux/releases/download/v0.23.stable.1/rke2-selinux-0.23-1.el10.noarch.rpm
+      - "kernel-modules-extra-{{ ansible_facts['kernel'] }}"
+      - "https://github.com/rancher/rke2-selinux/releases/download/v0.24.stable.1/rke2-selinux-0.24-1.el10.noarch.rpm"
     state: present
