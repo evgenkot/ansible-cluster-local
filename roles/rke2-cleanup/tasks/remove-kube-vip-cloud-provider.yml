@@ -23,16 +23,15 @@
     - inventory_hostname == groups['masters'][0]
     - static_lb_kubeconfig.stat.exists
     - not ansible_check_mode
+  environment:
+    KUBECONFIG: '{{ playbook_dir }}/keys/rke2.yml'
   vars:
-    load_balancer_services: '{{ (static_lb_services.stdout | from_json)["items"] | selectattr("spec.type", "equalto", "LoadBalancer") | list }}'
-    static_lb_kubectl:
-      - kubectl
-      - '--kubeconfig={{ playbook_dir }}/keys/rke2.yml'
-      - --request-timeout=30s
+    load_balancer_services: '{{ (static_lb_services.stdout | from_json)["items"] }}'
   block:
-    - name: Read existing Services before retiring allocator
-      ansible.builtin.command:
-        argv: '{{ static_lb_kubectl + ["get", "services", "--all-namespaces", "-o", "json"] }}'
+    - name: Read existing LoadBalancer Services
+      ansible.builtin.command: >-
+        kubectl get services --all-namespaces --field-selector=spec.type=LoadBalancer
+        --request-timeout=30s -o json
       changed_when: false
       register: static_lb_services
 
@@ -48,8 +47,9 @@
         - item.spec.get('loadBalancerClass', '') in ['', 'kube-vip.io/kube-vip-class']
 
     - name: Delete only the retired allocator resources
-      ansible.builtin.command:
-        argv: '{{ static_lb_kubectl + ["delete", item, "--namespace=kube-system", "--ignore-not-found=true", "--wait=true", "--timeout=60s"] }}'
+      ansible.builtin.command: >-
+        kubectl delete {{ item }} --namespace=kube-system --ignore-not-found
+        --request-timeout=30s --timeout=60s
       loop:
         - addons.k3s.cattle.io/kube-vip-cloud-controller
         - addons.k3s.cattle.io/kube-vip-cloud-provider-configmap
@@ -68,7 +68,16 @@
     # Test the old list before replacing it so concurrent changes are not lost.
     - name: Remove the retired cloud controller's Service cleanup finalizer
       ansible.builtin.command:
-        argv: '{{ static_lb_kubectl + ["patch", "service", item.metadata.name, "--namespace=" + item.metadata.namespace, "--type=json", "-p", static_lb_finalizer_patch | to_json] }}'
+        argv:
+          - kubectl
+          - patch
+          - service
+          - '{{ item.metadata.name }}'
+          - '--namespace={{ item.metadata.namespace }}'
+          - --request-timeout=30s
+          - --type=json
+          - --patch
+          - '{{ static_lb_finalizer_patch | to_json }}'
       vars:
         static_lb_finalizer_patch:
           - op: test

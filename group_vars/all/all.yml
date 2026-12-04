@@ -4,10 +4,10 @@ system:
   locale: 'en_US.UTF-8'
 
 rke2_airgap_mode: true
-rke2_api_ip: "{{ ha_api_vip }}"
+rke2_api_ip: 192.168.3.20
 rke2_agent_node_taints: []
 rke2_additional_sans:
-  - "{{ ha_api_vip }}"
+  - "{{ rke2_api_ip }}"
   - 192.168.2.21
   - 192.168.2.22
   - 192.168.2.23

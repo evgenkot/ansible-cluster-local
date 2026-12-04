@@ -11,7 +11,7 @@
 - name: Clean up an orphaned API VIP on control-plane hosts
   tags: [ha_preflight]
   vars:
-    api_vip_cidr: "{{ ha_api_vip }}/32"
+    api_vip_cidr: "{{ rke2_api_ip }}/32"
   when: inventory_hostname in groups.get('masters', [])
   block:
     - name: Check for the RKE2 kubeconfig

@@ -59,7 +59,7 @@ spec:
             - name: vip_cidr
               value: "32"
             - name: address
-              value: {{ ha_api_vip | to_json }}
+              value: {{ rke2_api_ip | to_json }}
             - name: port
               value: "6443"
             - name: cp_enable

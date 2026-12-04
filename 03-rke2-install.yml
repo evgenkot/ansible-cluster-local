@@ -19,25 +19,20 @@
         path: "{{ rke2_token_file }}"
       register: rke2_token_file_stat
 
-    - name: Generate rke2 token (controller)
-      ansible.builtin.command: "openssl rand -hex 16"
-      register: generated_token
-      changed_when: true
-      no_log: true
+    - name: Create or rotate the cluster token
       when: force_regenerate or not rke2_token_file_stat.stat.exists
-
-    - name: Write rke2 token file (controller)
-      ansible.builtin.copy:
-        dest: "{{ rke2_token_file }}"
-        content: "rke2_token: {{ generated_token.stdout.strip() }}\n"
-        mode: "0600"
       no_log: true
-      when: force_regenerate or not rke2_token_file_stat.stat.exists
+      block:
+        - name: Generate a random token
+          ansible.builtin.command: openssl rand -hex 16
+          register: generated_token
+          changed_when: true
 
-    - name: Reload token into play context (controller)
-      ansible.builtin.include_vars:
-        file: "{{ rke2_token_file }}"
-      no_log: true
+        - name: Save the token for the install play
+          ansible.builtin.copy:
+            dest: "{{ rke2_token_file }}"
+            content: "rke2_token: {{ generated_token.stdout }}\n"
+            mode: "0600"
 
 - name: Install RKE2 on all targets
   hosts: k8s_cluster
