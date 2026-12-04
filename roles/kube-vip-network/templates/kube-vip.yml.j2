@@ -1,0 +1,133 @@
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kube-vip-ds
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kube-vip-ds
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kube-vip-ds
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      serviceAccountName: kube-vip
+      priorityClassName: system-node-critical
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: Exists
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/master
+                    operator: Exists
+      tolerations:
+        - operator: Exists
+          effect: NoSchedule
+        - operator: Exists
+          effect: NoExecute
+      containers:
+        - name: kube-vip
+          image: {{ ha_kubevip_image | to_json }}
+          args:
+            - manager
+          env:
+            - name: vip_nodename
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: bgp_routerid
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: bgp_sourceip
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: vip_interface
+              value: lo
+            - name: vip_cidr
+              value: "32"
+            - name: address
+              value: {{ ha_api_vip | to_json }}
+            - name: port
+              value: "6443"
+            - name: cp_enable
+              value: "true"
+            - name: vip_arp
+              value: "false"
+            - name: vip_leaderelection
+              value: "false"
+            - name: lb_enable
+              value: "false"
+            - name: svc_enable
+              value: "true"
+            - name: svc_election
+              value: "false"
+            - name: enable_endpoints
+              value: "true"
+            - name: bgp_enable
+              value: "true"
+            - name: bgp_as
+              value: '{{ ha_cluster_asn }}'
+            - name: bgp_peers
+              # Peer fields: address:AS:password:multihop:port:MP-BGP:BFD.
+              # This release passes intervals to GoBGP unchanged, in microseconds.
+{% set bfd_interval_us = (ha_bfd_interval_ms | int) * 1000 %}
+              value: '{{ ha_router_ip }}:{{ ha_router_asn }}::false:179::true;{{ bfd_interval_us }};{{ bfd_interval_us }};{{ ha_bfd_multiplier }}'
+            - name: bgp_hold_time
+              value: "9"
+            - name: bgp_keepalive_interval
+              value: "3"
+            # Local API access avoids bootstrapping through the advertised VIP.
+            - name: k8s_config_file
+              value: /etc/kubernetes/admin.conf
+            - name: control_plane_health_check_address
+              value: https://127.0.0.1:6443/readyz
+            - name: control_plane_health_check_ca_path
+              value: /etc/kubernetes/server-ca.crt
+            - name: control_plane_health_check_period_seconds
+              value: "1"
+            - name: control_plane_health_check_timeout_seconds
+              value: "1"
+            - name: control_plane_health_check_failure_threshold
+              value: "2"
+            - name: prometheus_server
+              value: :2112
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+                - NET_RAW
+          volumeMounts:
+            - name: kubeconfig
+              mountPath: /etc/kubernetes/admin.conf
+              readOnly: true
+            - name: server-ca
+              mountPath: /etc/kubernetes/server-ca.crt
+              readOnly: true
+      volumes:
+        - name: kubeconfig
+          hostPath:
+            path: /etc/rancher/rke2/rke2.yaml
+            type: File
+        - name: server-ca
+          hostPath:
+            path: /var/lib/rancher/rke2/server/tls/server-ca.crt
+            type: File

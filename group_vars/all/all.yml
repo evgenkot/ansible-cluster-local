@@ -4,33 +4,33 @@ system:
   locale: 'en_US.UTF-8'
 
 rke2_airgap_mode: true
-rke2_api_ip : 192.168.0.200
+rke2_api_ip: "{{ ha_api_vip }}"
 rke2_agent_node_taints: []
 rke2_additional_sans:
-  - k8s.knotty.local
-  - k8s-00.knotty.local
-  - 192.168.0.200
-  - k8s-01.knotty.local
-  - 192.168.0.201
-  - k8s-02.knotty.local
-  - 192.168.0.202
-  - k8s-03.knotty.local
-  - 192.168.0.203
+  - "{{ ha_api_vip }}"
+  - 192.168.2.21
+  - 192.168.2.22
+  - 192.168.2.23
+  - k8s-00.knotty.srv
+  - k8s-01.knotty.srv
+  - k8s-02.knotty.srv
+  - k8s-03.knotty.srv
   - k8s-chel.knotty.pw
+  - k8s.knotty.srv
 rke2_cni:
   - canal
-rke2_cluster_domain: cluster.knotty.local
+rke2_cluster_domain: cluster.knotty.srv
 rke2_download_kubeconf: true
-rke2_download_kubeconf_file_name: rke2.yaml
+rke2_download_kubeconf_file_name: rke2.yml
 rke2_download_kubeconf_path: ./keys
 rke2_ha_mode: true
 rke2_ha_mode_keepalived: false
-rke2_ha_mode_kubevip: true
-rke2_version: v1.34.1+rke2r1
+rke2_ha_mode_kubevip: false
+rke2_version: v1.37.2+rke2r1
 rke2_install_script_dir: /var/lib/
 rke2_server_node_taints: []
 rke2_ingress_controller: none
-rke2_install_bash_url: "https://raw.githubusercontent.com/rancher/rke2/refs/heads/release-1.34/install.sh"
+rke2_install_bash_url: "https://raw.githubusercontent.com/rancher/rke2/refs/heads/release-1.37/install.sh"
 rke2_selinux: false
 rke2_server_options:
   - "etcd-expose-metrics: true"

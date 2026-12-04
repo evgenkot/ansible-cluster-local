@@ -4,7 +4,7 @@
   connection: local
   gather_facts: no
   vars:
-    rke2_token_file: "{{ playbook_dir }}/keys/rke2_token.yaml"
+    rke2_token_file: "{{ playbook_dir }}/keys/rke2_token.yml"
     force_regenerate: false
 
   tasks:
@@ -23,30 +23,42 @@
       ansible.builtin.command: "openssl rand -hex 16"
       register: generated_token
       changed_when: true
+      no_log: true
       when: force_regenerate or not rke2_token_file_stat.stat.exists
 
     - name: Write rke2 token file (controller)
       ansible.builtin.copy:
         dest: "{{ rke2_token_file }}"
-        content: "rke2_token: {{ (generated_token.stdout if (generated_token is defined) else lookup('file', rke2_token_file)).strip() }}\n"
+        content: "rke2_token: {{ generated_token.stdout.strip() }}\n"
         mode: "0600"
+      no_log: true
       when: force_regenerate or not rke2_token_file_stat.stat.exists
-
-    - name: Validate existing token file is readable (controller)
-      ansible.builtin.include_vars:
-        file: "{{ rke2_token_file }}"
-      when: rke2_token_file_stat.stat.exists and not force_regenerate
 
     - name: Reload token into play context (controller)
       ansible.builtin.include_vars:
         file: "{{ rke2_token_file }}"
+      no_log: true
 
 - name: Install RKE2 on all targets
-  hosts: all
+  hosts: k8s_cluster
   become: yes
   gather_facts: yes
   vars_files:
-    - "{{ playbook_dir }}/keys/rke2_token.yaml"
+    - "{{ playbook_dir }}/keys/rke2_token.yml"
+
+  pre_tasks:
+    - name: Require BGP before joining servers through the API VIP
+      ansible.builtin.wait_for:
+        host: '{{ ha_router_ip }}'
+        port: 179
+        timeout: 10
+        msg: 'Apply bgp before installing RKE2.'
+      delegate_to: localhost
+      become: false
+      run_once: true
+      when: not ansible_check_mode
 
   roles:
+    - role: kube-vip-network
+      when: inventory_hostname in groups['masters']
     - role: ansible-role-rke2

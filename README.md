@@ -28,11 +28,6 @@ growpart /dev/sda 4
 xfs_growfs /
 ```
 
-For now you should disable SELINUX
-```
-sudo sed -i "s|SELINUX=enforcing|SELINUX=disabled|" /etc/selinux/config
-```
-
 Ansible activate
 ```
 python3 -m venv .venv
@@ -40,6 +35,14 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ansible-galaxy install -r ansible-requirements.yml
 ```
+
+(Optional) Keygen
+```
+ssh-keygen -q -t rsa -f ./keys/id_rsa -b 4096 -C "" -N ""
+```
+
+For the routed API VIP on OpenWrt or Cisco IOS XE, follow [the HA deployment guide](docs/ha-gateway.md).
+Configure the router before running `03-rke2-install.yml`. 
 
 Instalation
 ```
@@ -53,7 +56,3 @@ Check
 kubectl --kubeconfig keys/rke2.yml get po -A
 ```
 
-(Optional) Keygen
-```
-ssh-keygen -q -t rsa -f ./keys/id_rsa -b 4096 -C "" -N ""
-```

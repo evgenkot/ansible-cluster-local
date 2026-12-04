@@ -1,0 +1,39 @@
+---
+- name: Remove the former automatic Service IP allocator
+  ansible.builtin.import_tasks: remove-kube-vip-cloud-provider.yml
+  tags: [static_lb_cleanup]
+
+- name: Uninstall RKE2 when its script is present
+  ansible.builtin.command:
+    cmd: /usr/local/bin/rke2-uninstall.sh
+    removes: /usr/local/bin/rke2-uninstall.sh
+
+- name: Clean up an orphaned API VIP on control-plane hosts
+  tags: [ha_preflight]
+  vars:
+    api_vip_cidr: "{{ ha_api_vip }}/32"
+  when: inventory_hostname in groups.get('masters', [])
+  block:
+    - name: Check for the RKE2 kubeconfig
+      ansible.builtin.stat:
+        path: /etc/rancher/rke2/rke2.yaml
+      register: rke2_kubeconfig
+
+    - name: Check for RKE2 etcd data
+      ansible.builtin.stat:
+        path: /var/lib/rancher/rke2/server/db/etcd
+      register: rke2_etcd_data
+
+    - name: Inspect loopback addresses
+      ansible.builtin.command: ip -o -4 address show dev lo to {{ api_vip_cidr }}
+      register: loopback_addresses
+      changed_when: false
+      check_mode: false
+      when: not (rke2_kubeconfig.stat.exists or rke2_etcd_data.stat.exists)
+
+    - name: Remove the exact API VIP from loopback
+      ansible.builtin.command:
+        cmd: ip address del {{ api_vip_cidr }} dev lo
+      when:
+        - loopback_addresses is not skipped
+        - "('inet ' ~ api_vip_cidr ~ ' ') in loopback_addresses.stdout"

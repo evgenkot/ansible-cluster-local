@@ -1,0 +1,38 @@
+---
+- name: Create RKE2 configuration directory
+  ansible.builtin.file:
+    path: /etc/rancher/rke2
+    state: directory
+    mode: '0755'
+
+- name: Stage kube-vip manifests on the bootstrap server
+  when: inventory_hostname == groups['masters'][0]
+  block:
+    - name: Create RKE2 auto-deploy directory
+      ansible.builtin.file:
+        path: /var/lib/rancher/rke2/server/manifests
+        state: directory
+        mode: '0755'
+
+    - name: Render kube-vip manifests
+      ansible.builtin.template:
+        src: '{{ item }}.j2'
+        dest: '/var/lib/rancher/rke2/server/manifests/{{ item }}'
+        mode: '0600'
+      loop:
+        - kube-vip-rbac.yml
+        - kube-vip.yml
+
+- name: Allow unauthenticated API health checks only on readiness endpoints
+  ansible.builtin.copy:
+    dest: /etc/rancher/rke2/authentication.yaml
+    mode: '0600'
+    content: |
+      apiVersion: apiserver.config.k8s.io/v1
+      kind: AuthenticationConfiguration
+      anonymous:
+        enabled: true
+        conditions:
+          - path: /readyz
+          - path: /livez
+          - path: /healthz

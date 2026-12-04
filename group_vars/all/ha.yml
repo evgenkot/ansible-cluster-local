@@ -1,0 +1,13 @@
+---
+# Keep this network contract aligned with router
+ha_vip_cidr: 192.168.3.0/24
+ha_api_vip: 192.168.3.20
+ha_gateway_vip: 192.168.3.80
+ha_router_ip: 192.168.2.1
+ha_router_asn: 65000
+ha_cluster_asn: 65010
+ha_bfd_interval_ms: 100
+ha_bfd_multiplier: 3
+ha_kubevip_image: ghcr.io/kube-vip/kube-vip:v1.3.2
+rke2_kube_apiserver_args:
+  - authentication-config=/etc/rancher/rke2/authentication.yaml

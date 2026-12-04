@@ -1,0 +1,86 @@
+---
+# Removing a file alone does not uninstall an RKE2 AddOn. Remove sources on
+# every server before deleting the former allocator's Kubernetes resources.
+- name: Remove obsolete allocator auto-deploy files
+  ansible.builtin.file:
+    path: '/var/lib/rancher/rke2/server/manifests/{{ item }}'
+    state: absent
+  loop:
+    - kube-vip-cloud-controller.yml
+    - kube-vip-cloud-provider-configmap.yml
+  when: inventory_hostname in groups['masters']
+
+- name: Check whether the first server is initialized
+  ansible.builtin.stat:
+    path: /etc/rancher/rke2/rke2.yaml
+  register: static_lb_kubeconfig
+  when: inventory_hostname == groups['masters'][0]
+
+- name: Retire allocator from an existing cluster
+  delegate_to: localhost
+  become: false
+  when:
+    - inventory_hostname == groups['masters'][0]
+    - static_lb_kubeconfig.stat.exists
+    - not ansible_check_mode
+  vars:
+    load_balancer_services: '{{ (static_lb_services.stdout | from_json)["items"] | selectattr("spec.type", "equalto", "LoadBalancer") | list }}'
+    static_lb_kubectl:
+      - kubectl
+      - '--kubeconfig={{ playbook_dir }}/keys/rke2.yml'
+      - --request-timeout=30s
+  block:
+    - name: Read existing Services before retiring allocator
+      ansible.builtin.command:
+        argv: '{{ static_lb_kubectl + ["get", "services", "--all-namespaces", "-o", "json"] }}'
+      changed_when: false
+      register: static_lb_services
+
+    - name: Require explicit addresses on existing kube-vip LoadBalancer Services
+      ansible.builtin.assert:
+        that:
+          - item.metadata.get('annotations', {}).get('kube-vip.io/loadbalancerIPs', '') | length > 0
+        fail_msg: 'Set kube-vip.io/loadbalancerIPs in the manifest for {{ item.metadata.namespace }}/{{ item.metadata.name }} before removing IP allocation.'
+      loop: '{{ load_balancer_services }}'
+      loop_control:
+        label: '{{ item.metadata.namespace }}/{{ item.metadata.name }}'
+      when:
+        - item.spec.get('loadBalancerClass', '') in ['', 'kube-vip.io/kube-vip-class']
+
+    - name: Delete only the retired allocator resources
+      ansible.builtin.command:
+        argv: '{{ static_lb_kubectl + ["delete", item, "--namespace=kube-system", "--ignore-not-found=true", "--wait=true", "--timeout=60s"] }}'
+      loop:
+        - addons.k3s.cattle.io/kube-vip-cloud-controller
+        - addons.k3s.cattle.io/kube-vip-cloud-provider-configmap
+        - statefulset/kube-vip-cloud-provider
+        - deployment/kube-vip-cloud-provider
+        - configmap/kubevip
+        - serviceaccount/kube-vip-cloud-controller
+        - clusterrolebinding/system:kube-vip-cloud-controller-binding
+        - clusterrole/system:kube-vip-cloud-controller-role
+        - lease/kube-vip-cloud-controller
+      register: static_lb_deleted
+      changed_when: "'deleted' in static_lb_deleted.stdout"
+
+    # The cloud-controller Service controller installed this finalizer. Its
+    # removal prevents future Service deletion from waiting for a retired CCM.
+    # Test the old list before replacing it so concurrent changes are not lost.
+    - name: Remove the retired cloud controller's Service cleanup finalizer
+      ansible.builtin.command:
+        argv: '{{ static_lb_kubectl + ["patch", "service", item.metadata.name, "--namespace=" + item.metadata.namespace, "--type=json", "-p", static_lb_finalizer_patch | to_json] }}'
+      vars:
+        static_lb_finalizer_patch:
+          - op: test
+            path: /metadata/finalizers
+            value: '{{ item.metadata.finalizers }}'
+          - op: replace
+            path: /metadata/finalizers
+            value: '{{ item.metadata.finalizers | reject("equalto", "service.kubernetes.io/load-balancer-cleanup") | list }}'
+      loop: '{{ load_balancer_services }}'
+      loop_control:
+        label: '{{ item.metadata.namespace }}/{{ item.metadata.name }}'
+      when:
+        - item.spec.get('loadBalancerClass', '') in ['', 'kube-vip.io/kube-vip-class']
+        - "'service.kubernetes.io/load-balancer-cleanup' in item.metadata.get('finalizers', [])"
+      changed_when: true
