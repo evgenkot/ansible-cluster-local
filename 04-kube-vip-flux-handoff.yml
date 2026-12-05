@@ -1,0 +1,30 @@
+---
+- name: Hand off kube-vip from RKE2 to Flux
+  hosts: masters[0]
+  become: true
+  gather_facts: false
+  vars:
+    kube_vip_manifest: /var/lib/rancher/rke2/server/manifests/kube-vip.yml
+
+  tasks:
+    - name: Export kube-vip and stop RKE2 from reconciling its DaemonSet
+      when: not ansible_check_mode
+      block:
+        - name: Confirm the running kube-vip DaemonSet is ready
+          ansible.builtin.command: >-
+            /var/lib/rancher/rke2/bin/kubectl --kubeconfig=/etc/rancher/rke2/rke2.yaml
+            -n kube-system rollout status daemonset/kube-vip-ds --timeout=5m
+          changed_when: false
+
+        - name: Export the kube-vip manifest for Flux
+          ansible.builtin.fetch:
+            src: "{{ kube_vip_manifest }}"
+            dest: "{{ playbook_dir }}/build/flux/kube-vip.yml"
+            flat: true
+
+        - name: Have RKE2 skip the kube-vip DaemonSet manifest
+          ansible.builtin.copy:
+            dest: "{{ kube_vip_manifest }}.skip"
+            content: ""
+            force: false
+            mode: "0600"

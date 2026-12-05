@@ -72,9 +72,7 @@ spec:
               value: "false"
             - name: svc_enable
               value: "true"
-            - name: svc_election
-              value: "false"
-            - name: enable_endpoints
+            - name: lb_class_only
               value: "true"
             - name: bgp_enable
               value: "true"
@@ -89,9 +87,11 @@ spec:
               value: "9"
             - name: bgp_keepalive_interval
               value: "3"
-            # Local API access avoids bootstrapping through the advertised VIP.
             - name: k8s_config_file
               value: /etc/kubernetes/admin.conf
+            # Service watches can reconnect to another API server.
+            - name: kubernetes_addr
+              value: "https://$(KUBERNETES_SERVICE_HOST):$(KUBERNETES_SERVICE_PORT)"
             - name: control_plane_health_check_address
               value: https://127.0.0.1:6443/readyz
             - name: control_plane_health_check_ca_path
@@ -102,8 +102,33 @@ spec:
               value: "1"
             - name: control_plane_health_check_failure_threshold
               value: "2"
+            - name: health_check_port
+              value: "20273"
             - name: prometheus_server
               value: :2112
+          # The kubelet reaches node loopback because this pod uses hostNetwork.
+          startupProbe:
+            httpGet:
+              host: 127.0.0.1
+              port: 20273
+              path: /healthz
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              host: 127.0.0.1
+              port: 20273
+              path: /healthz
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              host: 127.0.0.1
+              port: 6443
+              scheme: HTTPS
+              path: /readyz
+            periodSeconds: 2
+            failureThreshold: 2
           resources:
             requests:
               cpu: 50m

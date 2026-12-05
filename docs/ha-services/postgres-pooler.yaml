@@ -1,0 +1,25 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: postgres-external
+  namespace: database
+spec:
+  cluster:
+    name: app-db
+  instances: 1
+  type: rw
+  pgbouncer:
+    poolMode: session
+  template:
+    spec:
+      containers: []
+      nodeSelector:
+        postgres.vip.knotty.pw: "true"
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  cnpg.io/poolerName: postgres-external
+              topologyKey: kubernetes.io/hostname
