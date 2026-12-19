@@ -26,7 +26,7 @@ For another Service, copy one of these examples and set `kube-vip.io/loadbalance
 With `externalTrafficPolicy: Local`, kube-vip advertises the VIP from each speaker node with a ready local pod selected by the Service. Place those pods with a node selector or affinity. The install runs a speaker on each control-plane node, including the two dual-role workers.
 
 ```text
-OpenWrt ── .20 API  ──► machine-01, machine-02, machine-03
+OpenWrt ── .20 API  ──► machine-01, machine-02, machine-03, machine-04, machine-05
         ├─ .80 HTTP ──► machine-02, machine-03 ──► local Istio edge
         ├─ .81 TCP  ──► machine-03             ──► local PostgreSQL pooler
         └─ .82 UDP  ──► machine-02             ──► local game server

@@ -5,6 +5,8 @@ all:
       ansible_host: 192.168.2.21
       hostname: k8s-01.knotty.srv
       host_ip: 192.168.2.21
+      rke2_server_node_taints:
+        - "node-role.kubernetes.io/control-plane=true:NoSchedule"
     machine-02:
       ansible_user: ansibleuser
       ansible_host: 192.168.2.22
@@ -21,6 +23,22 @@ all:
       k8s_node_label:
         - "node-role.knotty.pw/gateway=true"
         - "node-role.knotty.pw/storage=true"
+    machine-04:
+      ansible_user: ansibleuser
+      ansible_host: 192.168.2.24
+      hostname: k8s-04.knotty.srv
+      host_ip: 192.168.2.24
+      k8s_node_label:
+        - "node-role.knotty.pw/gateway=true"
+        - "node-role.knotty.pw/storage=true"
+#    machine-05:
+#      ansible_user: ansibleuser
+#      ansible_host: 192.168.2.25
+#      hostname: k8s-05.knotty.srv
+#      host_ip: 192.168.2.25
+#      k8s_node_label:
+#        - "node-role.knotty.pw/gateway=true"
+#        - "node-role.knotty.pw/storage=true"
 
 masters:
   hosts:
@@ -32,11 +50,15 @@ workers:
   hosts:
     machine-02:
     machine-03:
+    machine-04:
+#    machine-05:
 
 gateways:
   hosts:
     machine-02:
     machine-03:
+    machine-04:
+#    machine-05:
 
 k8s_cluster:
     children:

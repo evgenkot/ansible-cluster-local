@@ -5,7 +5,7 @@ Configure **one router** in step 1, deploy the cluster in step 2, then check the
 | Setting | Value |
 | --- | --- |
 | Router / ASN | `192.168.2.1` / `65000` |
-| Kubernetes peers / ASN | `192.168.2.21`, `.22`, `.23` / `65010` |
+| Kubernetes peers / ASN | `192.168.2.21`–`192.168.2.25` / `65010` |
 | Kubernetes API / registration | `192.168.3.20:6443` / `:9345` |
 | Service VIP range | `192.168.3.1`–`192.168.3.254`, with `.20` reserved for the API |
 | BFD | 100 ms, multiplier 3 |
@@ -43,6 +43,8 @@ router bgp 65000
  neighbor 192.168.2.21 peer-group K8S
  neighbor 192.168.2.22 peer-group K8S
  neighbor 192.168.2.23 peer-group K8S
+ neighbor 192.168.2.24 peer-group K8S
+ neighbor 192.168.2.25 peer-group K8S
  address-family ipv4 unicast
   neighbor K8S activate
   neighbor K8S prefix-list K8S-IN in
@@ -78,9 +80,13 @@ router bgp 65000
  neighbor 192.168.2.21 peer-group K8S
  neighbor 192.168.2.22 peer-group K8S
  neighbor 192.168.2.23 peer-group K8S
+ neighbor 192.168.2.24 peer-group K8S
+ neighbor 192.168.2.25 peer-group K8S
  neighbor 192.168.2.21 fall-over bfd
  neighbor 192.168.2.22 fall-over bfd
  neighbor 192.168.2.23 fall-over bfd
+ neighbor 192.168.2.24 fall-over bfd
+ neighbor 192.168.2.25 fall-over bfd
  address-family ipv4 unicast
   neighbor K8S activate
   neighbor K8S prefix-list K8S-IN in
@@ -93,7 +99,7 @@ copy running-config startup-config
 
 ## 2. Install RKE2
 
-From the root of this repository, with the three inventory hosts reachable over SSH, run:
+From the root of this repository, with the five inventory hosts reachable over SSH, run:
 
 ```sh
 python3 -m venv .venv
@@ -130,7 +136,7 @@ show bfd neighbors
 show ip route 192.168.3.20
 ```
 
-Expect `/readyz` to return `ok`, all three nodes to be Ready, three BFD peers up, and three next hops for the API VIP.
+Expect `/readyz` to return `ok`, all five nodes to be Ready, five BFD peers up, and five next hops for the API VIP.
 
 To add Istio, PostgreSQL, or a UDP game VIP, see [Service VIPs](ha-services.md).
 
