@@ -99,7 +99,7 @@ copy running-config startup-config
 
 ## 2. Install RKE2
 
-From the root of this repository, with the five inventory hosts reachable over SSH, run:
+From the root of this repository, with the inventory hosts reachable over SSH, run:
 
 ```sh
 python3 -m venv .venv
@@ -114,9 +114,16 @@ kubectl get --raw=/readyz
 kubectl get nodes
 ```
 
-The install deploys one BGP speaker per control-plane node for the API VIP and Service VIPs. Verify it with `kubectl -n kube-system rollout status ds/kube-vip-ds`. Rerun `03-rke2-install.yml` to update the DaemonSet.
+The install deploys one BGP speaker per control-plane node for the API VIP and Service VIPs. Dedicated workers (members of `workers` outside `masters`) run a second DaemonSet for Service VIPs only. Configure the router to peer with each speaker. To refresh the manifests on an existing RKE2-managed installation and check both DaemonSets, run
 
-Startup and liveness probe kube-vip’s HTTP listener on node port 20273. Pod readiness checks the local API’s HTTPS `/readyz`. kube-vip also checks that endpoint with the RKE2 CA and withdraws this node’s API VIP route after two consecutive failures. [kube-vip health check settings](https://kube-vip.io/docs/installation/flags/)
+```sh
+ansible-playbook 03-rke2-install.yml --limit 'masters[0]' --tags kube-vip-manifests
+kubectl -n kube-system rollout status ds/kube-vip-ds
+# Only when dedicated workers are present
+kubectl -n kube-system rollout status ds/kube-vip-workers
+```
+
+Startup and liveness probe kube-vip’s HTTP listener on node port 20273. On control-plane nodes, pod readiness checks the local API’s HTTPS `/readyz`. kube-vip also checks that endpoint with the RKE2 CA and withdraws this node’s API VIP route after two consecutive failures. [kube-vip health check settings](https://kube-vip.io/docs/installation/flags/)
 
 ## 3. Verify routing
 
@@ -136,18 +143,6 @@ show bfd neighbors
 show ip route 192.168.3.20
 ```
 
-Expect `/readyz` to return `ok`, all five nodes to be Ready, five BFD peers up, and five next hops for the API VIP.
+Expect `/readyz` to return `ok`, all nodes to be Ready, one BFD peer up per speaker, and one next hop per healthy control-plane node for the API VIP.
 
 To add Istio, PostgreSQL, or a UDP game VIP, see [Service VIPs](ha-services.md).
-
-## Optional Flux handoff
-
-When you want Flux to manage kube-vip, run from the repository root.
-
-```sh
-ansible-playbook 05-kube-vip-flux-handoff.yml
-```
-
-The playbook checks the rollout, exports `build/flux/kube-vip.yml`, and creates `kube-vip.yml.skip` on the bootstrap server. Add the export to your Flux Kustomization as `kube-system/kube-vip-ds`. RKE2 leaves the running DaemonSet in place and continues to manage its RBAC. The skip marker persists across install reruns. [RKE2 skip files](https://docs.rke2.io/install/packaged_components/#using-skip-files)
-
-To return ownership to RKE2, remove kube-vip from Flux while preserving the live DaemonSet. Then remove `/var/lib/rancher/rke2/server/manifests/kube-vip.yml.skip` and rerun `03-rke2-install.yml`.

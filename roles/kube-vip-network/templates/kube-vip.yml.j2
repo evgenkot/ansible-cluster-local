@@ -1,13 +1,17 @@
+{% set workers = groups.get('workers', []) | difference(groups['masters']) | sort %}
+{% for control_plane in [true, false] %}
+{% if control_plane or workers %}
+{% set ds_name = 'kube-vip-ds' if control_plane else 'kube-vip-workers' %}
 ---
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: kube-vip-ds
+  name: {{ ds_name }}
   namespace: kube-system
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: kube-vip-ds
+      app.kubernetes.io/name: {{ ds_name }}
   updateStrategy:
     type: RollingUpdate
     rollingUpdate:
@@ -15,7 +19,7 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: kube-vip-ds
+        app.kubernetes.io/name: {{ ds_name }}
     spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
@@ -25,12 +29,23 @@ spec:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
+{% if control_plane %}
               - matchExpressions:
                   - key: node-role.kubernetes.io/control-plane
                     operator: Exists
               - matchExpressions:
                   - key: node-role.kubernetes.io/master
                     operator: Exists
+{% else %}
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: {{ workers | to_json }}
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+                  - key: node-role.kubernetes.io/master
+                    operator: DoesNotExist
+{% endif %}
       tolerations:
         - operator: Exists
           effect: NoSchedule
@@ -58,12 +73,14 @@ spec:
               value: lo
             - name: vip_cidr
               value: "32"
+{% if control_plane %}
             - name: address
               value: {{ rke2_api_ip | to_json }}
             - name: port
               value: "6443"
+{% endif %}
             - name: cp_enable
-              value: "true"
+              value: "{{ control_plane | lower }}"
             - name: vip_arp
               value: "false"
             - name: vip_leaderelection
@@ -87,11 +104,14 @@ spec:
               value: "9"
             - name: bgp_keepalive_interval
               value: "3"
+{% if control_plane %}
             - name: k8s_config_file
               value: /etc/kubernetes/admin.conf
+{% endif %}
             # Service watches can reconnect to another API server.
             - name: kubernetes_addr
               value: "https://$(KUBERNETES_SERVICE_HOST):$(KUBERNETES_SERVICE_PORT)"
+{% if control_plane %}
             - name: control_plane_health_check_address
               value: https://127.0.0.1:6443/readyz
             - name: control_plane_health_check_ca_path
@@ -102,6 +122,7 @@ spec:
               value: "1"
             - name: control_plane_health_check_failure_threshold
               value: "2"
+{% endif %}
             - name: health_check_port
               value: "20273"
             - name: prometheus_server
@@ -121,6 +142,7 @@ spec:
               path: /healthz
             periodSeconds: 10
             failureThreshold: 3
+{% if control_plane %}
           readinessProbe:
             httpGet:
               host: 127.0.0.1
@@ -129,6 +151,7 @@ spec:
               path: /readyz
             periodSeconds: 2
             failureThreshold: 2
+{% endif %}
           resources:
             requests:
               cpu: 50m
@@ -140,6 +163,7 @@ spec:
               add:
                 - NET_ADMIN
                 - NET_RAW
+{% if control_plane %}
           volumeMounts:
             - name: kubeconfig
               mountPath: /etc/kubernetes/admin.conf
@@ -156,3 +180,6 @@ spec:
           hostPath:
             path: /var/lib/rancher/rke2/server/tls/server-ca.crt
             type: File
+{% endif %}
+{% endif %}
+{% endfor %}

@@ -7,6 +7,7 @@
 
 - name: Stage kube-vip manifests on the bootstrap server
   when: inventory_hostname == groups['masters'][0]
+  tags: [kube-vip-manifests]
   block:
     - name: Create RKE2 auto-deploy directory
       ansible.builtin.file:
@@ -22,6 +23,11 @@
       loop:
         - kube-vip-rbac.yml
         - kube-vip.yml
+
+    - name: Enable RKE2 reconciliation of the kube-vip manifest
+      ansible.builtin.file:
+        path: /var/lib/rancher/rke2/server/manifests/kube-vip.yml.skip
+        state: absent
 
 - name: Allow unauthenticated API health checks only on readiness endpoints
   ansible.builtin.copy:

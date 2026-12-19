@@ -1,6 +1,6 @@
 # Service VIPs
 
-The [RKE2 install playbook](../03-rke2-install.yml) installs one shared kube-vip DaemonSet for the API and Services. RKE2 manages it on subsequent installs. Apply a Service to add a VIP.
+The [RKE2 install playbook](../03-rke2-install.yml) installs kube-vip for the API and Services on control-plane nodes and for Services alone on dedicated workers. Apply a Service to add a VIP.
 
 ## Expose an existing workload
 
@@ -23,16 +23,16 @@ For another Service, copy one of these examples and set `kube-vip.io/loadbalance
 
 ## Choose where traffic enters
 
-With `externalTrafficPolicy: Local`, kube-vip advertises the VIP from each speaker node with a ready local pod selected by the Service. Place those pods with a node selector or affinity. The install runs a speaker on each control-plane node, including the two dual-role workers.
+With `externalTrafficPolicy: Local`, kube-vip advertises the VIP from each speaker node with a ready local pod selected by the Service. Place those pods with a node selector or affinity. Dual-role nodes use only the control-plane speaker. Dedicated workers must have a Kubernetes hostname matching their Ansible inventory name and a BGP peer on the router.
 
 ```text
-OpenWrt ── .20 API  ──► machine-01, machine-02, machine-03, machine-04, machine-05
+OpenWrt ── .20 API  ──► machine-01, machine-02, machine-03
         ├─ .80 HTTP ──► machine-02, machine-03 ──► local Istio edge
         ├─ .81 TCP  ──► machine-03             ──► local PostgreSQL pooler
-        └─ .82 UDP  ──► machine-02             ──► local game server
+        └─ .82 UDP  ──► machine-04             ──► local game server
 ```
 
-The example shows the routes when all backends are ready. If only machine-02’s local API fails, kube-vip withdraws its path for `.20`. Its healthy Istio and game paths can stay up. The speaker watches EndpointSlices through the cluster’s API Service and can reconnect to a surviving API server.
+The example shows the routes when all backends are ready. If only machine-02’s local API fails, kube-vip withdraws its path for `.20`. Its healthy Istio paths can stay up. The speaker watches EndpointSlices through the cluster’s API Service and can reconnect to a surviving API server.
 
 Use `externalTrafficPolicy: Cluster` if the receiving node can forward the traffic to a pod on any node. To restrict entry to specific speakers in that mode, filter the VIP’s BGP route by peer on the router. For Istio, `Local` on the public Service still lets the edge proxies route to application pods anywhere in the cluster.
 
