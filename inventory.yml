@@ -31,14 +31,14 @@ all:
       k8s_node_label:
         - "node-role.knotty.pw/gateway=true"
         - "node-role.knotty.pw/storage=true"
-#    machine-05:
-#      ansible_user: ansibleuser
-#      ansible_host: 192.168.2.25
-#      hostname: k8s-05.knotty.srv
-#      host_ip: 192.168.2.25
-#      k8s_node_label:
-#        - "node-role.knotty.pw/gateway=true"
-#        - "node-role.knotty.pw/storage=true"
+    machine-05:
+      ansible_user: ansibleuser
+      ansible_host: 192.168.2.25
+      hostname: k8s-05.knotty.srv
+      host_ip: 192.168.2.25
+      k8s_node_label:
+        - "node-role.knotty.pw/gateway=true"
+        - "node-role.knotty.pw/storage=true"
 
 masters:
   hosts:
@@ -51,14 +51,14 @@ workers:
     machine-02:
     machine-03:
     machine-04:
-#    machine-05:
+    machine-05:
 
 gateways:
   hosts:
     machine-02:
     machine-03:
     machine-04:
-#    machine-05:
+    machine-05:
 
 k8s_cluster:
     children:
