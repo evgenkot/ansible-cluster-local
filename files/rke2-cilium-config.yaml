@@ -9,3 +9,11 @@ spec:
     kubeProxyReplacement: true
     k8sServiceHost: "127.0.0.1"
     k8sServicePort: "6443"
+    # Flux creates the ServiceMonitors once the monitoring CRDs are ready.
+    prometheus:
+      enabled: true
+      metricsService: true
+    operator:
+      prometheus:
+        enabled: true
+        metricsService: true
