@@ -39,12 +39,14 @@ rke2_selinux: false
 rke2_server_options:
   - "etcd-expose-metrics: true"
   - 'kube-controller-manager-arg: ["bind-address=0.0.0.0"]'
-  - 'kube-proxy-arg: ["metrics-bind-address=0.0.0.0"]'
   - 'kube-scheduler-arg: ["bind-address=0.0.0.0"]'
 
 rke2_kube_apiserver_args:
   - authentication-config=/etc/rancher/rke2/authentication.yaml
   - "feature-gates=AtomicWriteVolumeUserFields=true"
+# The token-authenticated metrics proxy connects over host loopback.
+rke2_kube_proxy_arg:
+  - "metrics-bind-address=127.0.0.1:10249"
 rke2_kubelet_arg:
   - "feature-gates=AtomicWriteVolumeUserFields=true"
 
