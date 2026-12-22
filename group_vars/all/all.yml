@@ -4,6 +4,11 @@ system:
   locale: 'en_US.UTF-8'
 
 rke2_airgap_mode: true
+rke2_artifact:
+  - "sha256sum-{{ rke2_architecture }}.txt"
+  - "rke2.linux-{{ rke2_architecture }}.tar.gz"
+  - "rke2-images-core.linux-{{ rke2_architecture }}.tar.zst"
+  - "rke2-images-cilium.linux-{{ rke2_architecture }}.tar.zst"
 rke2_api_ip: 192.168.3.20
 rke2_agent_node_taints: []
 rke2_additional_sans:
@@ -22,7 +27,8 @@ rke2_additional_sans:
   - k8s-chel.knotty.pw
   - k8s.knotty.srv
 rke2_cni:
-  - canal
+  - cilium
+disable_kube_proxy: true
 rke2_cluster_domain: cluster.knotty.srv
 rke2_download_kubeconf: true
 rke2_download_kubeconf_file_name: rke2.yml
@@ -44,9 +50,6 @@ rke2_server_options:
 rke2_kube_apiserver_args:
   - authentication-config=/etc/rancher/rke2/authentication.yaml
   - "feature-gates=AtomicWriteVolumeUserFields=true"
-# The token-authenticated metrics proxy connects over host loopback.
-rke2_kube_proxy_arg:
-  - "metrics-bind-address=127.0.0.1:10249"
 rke2_kubelet_arg:
   - "feature-gates=AtomicWriteVolumeUserFields=true"
 
