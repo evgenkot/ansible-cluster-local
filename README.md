@@ -77,4 +77,4 @@ cluster nodes. Use this configuration only within a trusted cluster.
 
 After the RKE2 rollout, verify each node with its internal IP and a configured
 kubectl context, for example `kubectl --server=https://192.168.2.21:9345 get --raw /metrics | grep '^spegel_'`.
-The Flux dashboard is named `Spegel • Embedded registry`.
+The Flux dashboard is named `Spegel / Embedded Registry`.
