@@ -44,8 +44,6 @@ rke2_install_bash_url: "https://raw.githubusercontent.com/rancher/rke2/refs/head
 rke2_selinux: false
 rke2_server_options:
   - "etcd-expose-metrics: true"
-  - 'kube-controller-manager-arg: ["bind-address=0.0.0.0"]'
-  - 'kube-scheduler-arg: ["bind-address=0.0.0.0"]'
 
 rke2_kube_apiserver_args:
   - authentication-config=/etc/rancher/rke2/authentication.yaml
