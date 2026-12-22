@@ -44,6 +44,12 @@ rke2_install_bash_url: "https://raw.githubusercontent.com/rancher/rke2/refs/head
 rke2_selinux: false
 rke2_server_options:
   - "etcd-expose-metrics: true"
+  - "embedded-registry: true"
+  - "supervisor-metrics: true"
+
+# Enable the embedded mirror for every registry on servers and agents.
+rke2_custom_registry_mirrors:
+  - name: "*"
 
 rke2_kube_apiserver_args:
   - authentication-config=/etc/rancher/rke2/authentication.yaml

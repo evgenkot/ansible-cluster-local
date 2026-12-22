@@ -66,3 +66,15 @@ Check
 kubectl --kubeconfig keys/rke2.yml get po -A
 ```
 
+
+## Embedded registry
+
+RKE2 servers enable Spegel and supervisor metrics. All nodes use the wildcard
+mirror in `/etc/rancher/rke2/registries.yaml` and retain upstream fallback.
+Allow TCP 5001 and 9345 between nodes and TCP 9345 from the Alloy collectors.
+Images cached on one node, including private images, can be shared with other
+cluster nodes. Use this configuration only within a trusted cluster.
+
+After the RKE2 rollout, verify each node with its internal IP and a configured
+kubectl context, for example `kubectl --server=https://192.168.2.21:9345 get --raw /metrics | grep '^spegel_'`.
+The Flux dashboard is named `Spegel • Embedded registry`.
